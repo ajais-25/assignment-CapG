@@ -219,7 +219,7 @@
           document.getElementById('email').value = '';
           document.getElementById('password').value = '';
 
-        } else if (res.status === 409) {
+        } else if (res.status === 400) {
           // HTTP 409 Conflict — standard duplicate status code
           showBox('User with this email already exists.', 'error');
 
