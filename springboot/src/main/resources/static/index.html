@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a2e;
+      margin-bottom: 6px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      border: 1px solid #dde1ea;
+      border-radius: 8px;
+      outline: none;
+      transition: border 0.2s;
+      color: #1a1a2e;
+      background: #fafafa;
+    }
+
+    input:focus {
+      border-color: #4f6ef7;
+      background: #fff;
+    }
+
+    .pw-wrapper {
+      position: relative;
+    }
+
+    .pw-wrapper input {
+      padding-right: 52px;
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      color: #888;
+      font-weight: 500;
+    }
+
+    .toggle-pw:hover {
+      color: #4f6ef7;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px;
+      background: #4f6ef7;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: #3a58e0;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+    }
+
+    .response-box {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .response-box.success {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #166534;
+    }
+
+    .response-box.error {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    .response-box.warning {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>Create an account</h2>
+
+    <br/>
+
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" placeholder="John Doe" />
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="john@example.com" />
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <div class="pw-wrapper">
+        <input type="password" id="password" placeholder="••••••••" />
+        <button class="toggle-pw" onclick="togglePw()" id="pw-btn">show</button>
+      </div>
+    </div>
+
+    <button class="btn" id="submit-btn" onclick="submitForm()">Register</button>
+
+    <div class="response-box" id="response-box"></div>
+  </div>
+
+  <script>
+    function togglePw() {
+      var pw = document.getElementById('password');
+      var btn = document.getElementById('pw-btn');
+      if (pw.type === 'password') {
+        pw.type = 'text';
+        btn.textContent = 'hide';
+      } else {
+        pw.type = 'password';
+        btn.textContent = 'show';
+      }
+    }
+
+    async function submitForm() {
+      var name = document.getElementById('name').value.trim();
+      var email = document.getElementById('email').value.trim();
+      var password = document.getElementById('password').value;
+      var btn = document.getElementById('submit-btn');
+
+      if (!name || !email || !password) {
+        showBox('Please fill in all fields.', 'warning');
+        return;
+      }
+
+      btn.textContent = 'Registering...';
+      btn.disabled = true;
+      hideBox();
+
+      try {
+        var res = await fetch('http://localhost:8081/api/users/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name, email: email, password: password })
+        });
+
+        if (res.ok) {
+          // success — clean message, ignore response body
+          showBox('User registered successfully!', 'success');
+          document.getElementById('name').value = '';
+          document.getElementById('email').value = '';
+          document.getElementById('password').value = '';
+
+        } else if (res.status === 409) {
+          // HTTP 409 Conflict — standard duplicate status code
+          showBox('User with this email already exists.', 'error');
+
+        } else {
+          // parse body to check for duplicate keywords from Spring's error response
+          var text = await res.text();
+          var body;
+          try { body = JSON.parse(text); } catch(e) { body = text; }
+
+          var message = typeof body === 'string'
+            ? body
+            : (body && (body.message || body.error || ''));
+
+          var isDuplicate = message.toLowerCase().includes('duplicate')
+            || message.toLowerCase().includes('already exists');
+
+          if (isDuplicate) {
+            showBox('User with this email already exists.', 'error');
+          } else {
+            showBox('Something went wrong. Please try again.', 'error');
+          }
+        }
+
+      } catch (err) {
+        showBox(
+          'Could not reach the server.\n\nMake sure:\n1. Spring Boot is running on port 8081\n2. CORS is enabled on your controller',
+          'error'
+        );
+      } finally {
+        btn.textContent = 'Register';
+        btn.disabled = false;
+      }
+    }
+
+    function showBox(msg, type) {
+      var box = document.getElementById('response-box');
+      box.className = 'response-box ' + type;
+      box.style.display = 'block';
+      box.textContent = msg;
+    }
+
+    function hideBox() {
+      var box = document.getElementById('response-box');
+      box.style.display = 'none';
+    }
+  </script>
+
+</body>
+</html>
